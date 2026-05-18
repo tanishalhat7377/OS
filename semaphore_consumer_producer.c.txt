@@ -1,0 +1,77 @@
+#include <stdio.h>
+#include <unistd.h>
+
+#define SIZE 5
+
+int buffer[SIZE];
+int in = 0, out = 0;
+int count = 0;
+
+int mutex = 1;  
+int empty = 1;   
+int full = 0;    
+
+void wait(int *s) {
+    while (*s == 0);
+    *s = 0;
+}
+
+void signal(int *s) {
+    *s = 1;
+}
+
+void producer(int id) {
+    for (int i = 0; i < 3; i++) {
+
+        int item = id * 10 + i;
+
+        while (count == SIZE);   
+
+        wait(&empty);
+        wait(&mutex);
+
+        buffer[in] = item;
+        printf("Producer %d produced %d at %d\n", id, item, in);
+        in = (in + 1) % SIZE;
+        count++;
+
+        if (count < SIZE) signal(&empty);
+        if (count > 0) signal(&full);
+
+        signal(&mutex);
+
+        sleep(1);
+    }
+}
+
+void consumer(int id) {
+    for (int i = 0; i < 3; i++) {
+
+        while (count == 0);   
+
+        wait(&full);
+        wait(&mutex);
+
+        int item = buffer[out];
+        printf("Consumer %d consumed %d from %d\n", id, item, out);
+        out = (out + 1) % SIZE;
+        count--;
+
+        if (count > 0) signal(&full);
+        if (count < SIZE) signal(&empty);
+
+        signal(&mutex);
+
+        sleep(1);
+    }
+}
+
+int main() {
+
+    producer(1);
+    producer(2);
+    consumer(1);
+    consumer(2);
+
+    return 0;
+}
